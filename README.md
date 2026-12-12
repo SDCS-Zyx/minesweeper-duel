@@ -15,6 +15,7 @@ Zero dependencies. One Node.js process serves the page and keeps the score.
 
 - Two boards side by side: you on the left, DeepBot on the right, each with its own timer, flag counter and progress bar.
 - Two difficulties and five bot speeds, chosen before a round.
+- Swap sides: flip the boards so you play on the right and DeepBot on the left; the score and best-record lines flip with them.
 - First click is always safe: mines inside the 3×3 area around it are moved elsewhere, and the first reveal cascades open.
 - Classic controls: left-click reveal, right-click flag, double-click a revealed number to chord.
 - Chord feedback: a mismatched flag count shakes the cell and shows how many flags the number needs.
@@ -33,6 +34,7 @@ The interface is in Chinese. Handy labels:
 | DeepBot 速度 | DeepBot speed |
 | 摸鱼 / 温柔 / 正常 / 敏捷 / 闪电 | Slack / Gentle / Normal / Fast / Lightning |
 | 真鱼模式 | True Fish mode |
+| 调换左右 | Swap sides |
 | 规则 | Rules |
 | 再来一局 | Play again |
 | 看看棋盘 | View board |
@@ -68,6 +70,7 @@ The server binds to `127.0.0.1` only. Stop it with Ctrl+C.
 - The clock starts after the 3–2–1 countdown. DeepBot gives you a 0.9 s head start.
 - **Difficulty** (难度): Beginner 9×9 with 10 mines, Intermediate 16×16 with 40 mines. Pick it before starting.
 - **DeepBot speed** (DeepBot 速度): Slack 1100 ms per move, Gentle 650 ms, Normal 430 ms, Fast 280 ms, Lightning 160 ms. Guesses add extra thinking time.
+- **Swap sides** (调换左右): put yourself on the right and DeepBot on the left at any time; the score and best-record lines swap too. The setting is remembered.
 
 ### Records
 

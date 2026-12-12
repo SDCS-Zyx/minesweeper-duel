@@ -135,6 +135,7 @@
 
   /* ── 战场 ── */
   .arena { display: flex; gap: 22px; align-items: flex-start; justify-content: center; }
+  .arena.swapped { flex-direction: row-reverse; }
   .panel {
     --accent: var(--you);
     position: relative;
@@ -333,6 +334,7 @@
 
   @media (max-width: 1100px) {
     .arena { flex-direction: column; align-items: center; }
+    .arena.swapped { flex-direction: column-reverse; }
     .vs { transform: rotate(90deg); font-size: 14px; }
     #statusText { display: none; }
   }
@@ -373,6 +375,9 @@
       </label>
       <label class="toggle" title="真鱼模式：DeepBot 棋盘等待本机中继的落子命令，节奏会慢，不是比手速">
         <input type="checkbox" id="manualToggle"> 真鱼模式
+      </label>
+      <label class="toggle" title="调换左右：开启后你在右边、DeepBot 在左边，战绩和最佳记录也跟着换">
+        <input type="checkbox" id="swapToggle"> 调换左右
       </label>
       <button id="startBtn" class="btn primary">开始对战</button>
     </div>

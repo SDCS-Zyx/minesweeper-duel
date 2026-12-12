@@ -44,6 +44,7 @@
     startBtn: $('startBtn'), levelSelect: $('levelSelect'), speedSelect: $('speedSelect'),
     muteBtn: $('muteBtn'), rulesBtn: $('rulesBtn'), goFlash: $('goFlash'),
     manualToggle: $('manualToggle'), manualTag: $('manualTag'),
+    swapToggle: $('swapToggle'), arena: document.querySelector('.arena'),
   };
 
   const state = {
@@ -71,6 +72,7 @@
     manualHeartbeat: null,
     manualQueue: [],
     manualPumpTimer: null,
+    swap: localStorage.getItem('duel-swap') === '1',
   };
   if (!LEVELS[state.level]) state.level = 'beginner';
   if (!SPEEDS[state.speed]) state.speed = 'slow';
@@ -160,7 +162,9 @@
   }
   function renderRecord() {
     const r = state.record;
-    dom.record.innerHTML = '战绩　你 <b>' + r.overall.win + '</b> : <b>' + r.overall.loss + '</b> DeepBot';
+    dom.record.innerHTML = state.swap
+      ? '战绩　DeepBot <b>' + r.overall.loss + '</b> : <b>' + r.overall.win + '</b> 你'
+      : '战绩　你 <b>' + r.overall.win + '</b> : <b>' + r.overall.loss + '</b> DeepBot';
     if (!dom.bestLine) return;
     const parts = [];
     for (const lv of ['beginner', 'intermediate']) {
@@ -169,9 +173,17 @@
       const you = l.youBestMs ? fmtShort(l.youBestMs) : '—';
       const fishMs = l.fishBestMs[state.speed];
       const fish = fishMs ? fmtShort(fishMs) + '（' + SPEED_LABELS[state.speed] + '）' : '—';
-      parts.push('<span>' + label + '　你 ' + you + ' · DeepBot ' + fish + '</span>');
+      const youText = '你 ' + you;
+      const fishText = 'DeepBot ' + fish;
+      parts.push('<span>' + label + '　' + (state.swap ? fishText + ' · ' + youText : youText + ' · ' + fishText) + '</span>');
     }
     dom.bestLine.innerHTML = '<span class="blabel">最佳记录</span>' + parts.join('');
+  }
+
+  function applySwap() {
+    if (dom.arena) dom.arena.classList.toggle('swapped', state.swap);
+    if (dom.swapToggle) dom.swapToggle.checked = state.swap;
+    renderRecord();
   }
 
   // ── 音效：WebAudio 小合成器，不加载外部文件 ──
@@ -947,6 +959,14 @@
       ? '真鱼模式：开一局后等待外部落子命令，会慢一点'
       : '机器人模式：DeepBot 会自己扫', true);
   });
+  dom.swapToggle.addEventListener('change', function () {
+    state.swap = dom.swapToggle.checked;
+    try { localStorage.setItem('duel-swap', state.swap ? '1' : '0'); } catch (e) { /* 忽略 */ }
+    applySwap();
+    ticker(state.swap
+      ? '已调换左右：你在右，DeepBot 在左'
+      : '已调回：你在左，DeepBot 在右', true);
+  });
   dom.startBtn.addEventListener('click', startRound);
   dom.rulesBtn.addEventListener('click', showRules);
   dom.muteBtn.addEventListener('click', function () {
@@ -960,7 +980,7 @@
   });
 
   // ── 启动 ──
-  renderRecord();
+  applySwap();
   pullRecords();
   syncMute();
   syncManualUI();
@@ -982,6 +1002,10 @@
       state.manual = !!v;
       dom.manualToggle.checked = state.manual;
       syncManualUI();
+    },
+    setSwap: function (v) {
+      state.swap = !!v;
+      applySwap();
     },
     lastError: null,
   };
