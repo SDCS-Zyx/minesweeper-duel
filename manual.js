@@ -1,6 +1,6 @@
 'use strict';
 /*
- * 扫雷对战 · 手动模式控制器
+ * 扫雷对战 · 真鱼模式控制器
  * 供外部脚本或程序读取棋盘、提交落子命令。页面只把「看得见的数字 / 旗子 / 空格」
  * 通过本地中继发过来，雷的位置不会到这里。
  *
@@ -22,7 +22,7 @@ async function getState() {
 
 function render(s) {
   if (!s) {
-    console.log('[manual] 还没有对局状态：先在页面勾选「手动模式」并开始一局。');
+    console.log('[manual] 还没有对局状态：先在页面勾选「真鱼模式」并开始一局。');
     return;
   }
   const { cols, rows, mineCount, revealed, flags, seq, phase, elapsedMs, youPct, over, won, lost, exploded } = s;

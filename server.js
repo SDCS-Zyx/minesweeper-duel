@@ -4,7 +4,7 @@
  * 跑法：node server.js [端口]；浏览器打开 http://127.0.0.1:<端口>
  * 只绑 127.0.0.1，外面连不进来。
  *
- * 手动模式：页面把「DeepBot 棋盘上看得见的状态」发到 /api/manual/state，
+ * 真鱼模式：页面把「DeepBot 棋盘上看得见的状态」发到 /api/manual/state，
  * 外部控制脚本从 /api/manual/pending 取待执行的命令，一步一落。
  * 雷的位置不会经过这个中继。
  */
@@ -61,7 +61,7 @@ function writeRecords(records) {
   fs.renameSync(tmp, RECORDS_PATH);
 }
 
-// ── 手动模式中继状态（进程内，不落盘） ──
+// ── 真鱼模式中继状态（进程内，不落盘） ──
 const manual = {
   session: null, // 页面每开一局生成的随机会话 id
   state: null,   // 页面最近一次发来的可见棋盘状态

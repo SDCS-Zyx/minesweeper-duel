@@ -249,7 +249,7 @@
     if (dom.fishMood.textContent !== m) dom.fishMood.textContent = m;
   }
 
-  // ── 手动模式：DeepBot 棋盘等待本机中继的落子命令 ──
+  // ── 真鱼模式：DeepBot 棋盘等待本机中继的落子命令 ──
   // 页面只把「看得见的数字 / 旗子 / 空格」发给本地中继，雷的位置不会发出去。
   let manualSending = false;
 
@@ -366,8 +366,8 @@
     sendManualState();
     state.manualTimer = setInterval(pollManual, 300);
     state.manualHeartbeat = setInterval(sendManualState, 1500);
-    dom.statusText.textContent = '手动模式：等待外部落子命令';
-    ticker('手动模式：DeepBot 棋盘不会自己走，等待本机中继的落子命令', true);
+    dom.statusText.textContent = '真鱼模式：等待外部落子命令';
+    ticker('真鱼模式：DeepBot 棋盘不会自己走，等待本机中继的落子命令', true);
   }
 
   function stopManual() {
@@ -526,7 +526,7 @@
       '<li><b>操作</b>：左键翻开，右键插旗，双击已经翻开的数字可以一口气展开周围。第一次点击的 3×3 会自动变成安全区。</li>' +
       '<li><b>公平</b>：双方各扫一张同难度雷图，DeepBot 只根据翻开的数字推理，绝不看雷的位置。</li>' +
       '<li><b>速度</b>：右上角可以调 DeepBot 的速度——「温柔」留给你赢的机会，「闪电」就别怪它了。</li>' +
-      '<li><b>手动模式</b>：勾上以后 DeepBot 棋盘不会自己走，等待本机中继的落子命令，节奏会慢，适合慢慢下；想比手速就用普通模式。</li>' +
+      '<li><b>真鱼模式</b>：勾上以后 DeepBot 棋盘不会自己走，等待本机中继的落子命令，节奏会慢，适合慢慢下；想比手速就用普通模式。</li>' +
       '<li><b>读秒</b>：倒计时结束后计时开始，DeepBot 让你先手 0.9 秒。</li>' +
       '</ul>';
     dom.overlayBtns.innerHTML =
@@ -758,7 +758,7 @@
     doYouFlag(Number(cell.dataset.i));
   });
 
-  // ── DeepBot 侧（普通模式由 AI 自己扫；手动模式等待外部命令） ──
+  // ── DeepBot 侧（普通模式由 AI 自己扫；真鱼模式等待外部命令） ──
   function fishStep() {
     state.fishTimer = null;
     if (state.manual) return;
@@ -876,10 +876,10 @@
       comment = '呜……DeepBot 踩到雷了，好丢人';
     }
     if (state.manual) {
-      if (reason === 'fish-clear') comment = '手动模式慢慢来，居然也下完了！';
+      if (reason === 'fish-clear') comment = '真鱼模式慢慢来，居然也下完了！';
       else if (reason === 'you-clear') comment = '这局你赢了——DeepBot 可是慢慢下的，不算手速';
       else if (reason === 'you-boom') comment = '你踩雷啦，DeepBot 还在等命令';
-      else comment = 'DeepBot 点歪了……手动模式也会手滑';
+      else comment = 'DeepBot 点歪了……真鱼模式也会手滑';
     }
     const youTime = reason === 'you-clear' ? fmtShort(elapsed)
       : reason === 'you-boom' ? fmtShort(elapsed) + '（踩雷）' : '—';
@@ -926,7 +926,7 @@
     if (state.phase === 'playing') {
       if (want === state.manual) return;
       if (!want) {
-        // 手动模式等不到命令时，可以随时切回机器人
+        // 真鱼模式等不到命令时，可以随时切回机器人
         state.manual = false;
         stopManual();
         try { localStorage.setItem('duel-manual', '0'); } catch (e) { /* 忽略 */ }
@@ -936,7 +936,7 @@
         ticker('切回机器人模式，DeepBot 继续自己扫', true);
       } else {
         dom.manualToggle.checked = false;
-        ticker('手动模式要开始下一局前才能切进去', true);
+        ticker('真鱼模式要开始下一局前才能切进去', true);
       }
       return;
     }
@@ -944,7 +944,7 @@
     try { localStorage.setItem('duel-manual', state.manual ? '1' : '0'); } catch (e) { /* 忽略 */ }
     syncManualUI();
     ticker(state.manual
-      ? '手动模式：开一局后等待外部落子命令，会慢一点'
+      ? '真鱼模式：开一局后等待外部落子命令，会慢一点'
       : '机器人模式：DeepBot 会自己扫', true);
   });
   dom.startBtn.addEventListener('click', startRound);

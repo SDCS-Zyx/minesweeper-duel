@@ -1,5 +1,10 @@
 # Minesweeper Duel
 
+<p align="center">
+  <img src="https://img.shields.io/badge/English-4C8DFF?style=for-the-badge" alt="English">
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-FF6B6B?style=for-the-badge" alt="简体中文"></a>
+</p>
+
 A real-time minesweeper race in your browser: you and a local solver — **DeepBot** — play the same difficulty on two separate random boards. A countdown starts the round, the first side to clear every safe cell wins, and hitting a mine loses immediately.
 
 ![Minesweeper Duel](screenshot.png)
@@ -15,7 +20,7 @@ Zero dependencies. One Node.js process serves the page and keeps the score.
 - Chord feedback: a mismatched flag count shakes the cell and shows how many flags the number needs.
 - Win, loss, opponent loss and opponent clear screens with times and running records.
 - Records persist in `records.json` on the server, so they survive browser restarts and cache clears.
-- Manual mode: the bot board can be driven by an external local script instead of the AI.
+- True Fish mode (真鱼模式): the bot board can be driven by an external local script instead of the AI.
 - No build step and no runtime packages.
 
 The interface is in Chinese. Handy labels:
@@ -27,7 +32,7 @@ The interface is in Chinese. Handy labels:
 | 初级 / 中级 | Beginner / Intermediate |
 | DeepBot 速度 | DeepBot speed |
 | 摸鱼 / 温柔 / 正常 / 敏捷 / 闪电 | Slack / Gentle / Normal / Fast / Lightning |
-| 手动模式 | Manual mode |
+| 真鱼模式 | True Fish mode |
 | 规则 | Rules |
 | 再来一局 | Play again |
 | 看看棋盘 | View board |
@@ -93,16 +98,16 @@ Simulation over 300 beginner boards: **95.3% wins**, 27.8 moves and 0.3 guesses 
 
 Intermediate boards need about four times as many moves, so expect roughly four times these times. Pick Slack or Gentle if you want a comfortable race.
 
-## Manual mode
+## True Fish mode (真鱼模式)
 
-Manual mode replaces the AI on the right-hand board with commands from an external local process. It is useful for bots, experiments or playing both sides from a script.
+True Fish mode replaces the AI on the right-hand board with commands from an external local process. It is useful for bots, experiments or playing both sides from a script.
 
-1. Tick **手动模式** (Manual mode) before starting a round.
+1. Tick **真鱼模式** (True Fish mode) before starting a round.
 2. The right-hand board stops moving. The page uploads only the visible state — revealed numbers, flags, blanks, timer and progress — and waits for moves.
 3. A local process reads the state, decides moves and submits them. The page applies them one at a time, 170 ms apart, and acknowledges each batch through the sequence number.
-4. Tick Manual mode off during a round to hand the board back to the AI immediately.
+4. Tick True Fish mode off during a round to hand the board back to the AI immediately.
 
-Mine positions never leave the browser, so a manual controller cannot cheat by reading them from the relay.
+Mine positions never leave the browser, so an external controller cannot cheat by reading them from the relay.
 
 A small helper is included:
 
@@ -112,6 +117,8 @@ node manual.js play "reveal:40,reveal:41,flag:22"
 ```
 
 `state` prints the current board. `play` submits one or more comma-separated moves and waits until the page has applied them. Set `GAME_URL` if the server is not on the default port.
+
+The UI calls the mode 真鱼模式; the helper file and relay paths keep the neutral name `manual` (`manual.js`, `/api/manual/*`).
 
 ### Relay API
 
@@ -134,10 +141,10 @@ The page talks to the server over these endpoints. All of them live on `127.0.0.
 | --- | --- |
 | `engine.js` | Pure rules: mine placement, safe first area, reveal cascade, flags, chording, win/loss. |
 | `ai.js` | DeepBot's solver; uses only visible information. |
-| `app.js` | Page logic: boards, countdown, timer, sound, records, manual-mode relay. |
+| `app.js` | Page logic: boards, countdown, timer, sound, records, True Fish mode relay. |
 | `index.html` | Markup and styles. |
-| `server.js` | Static server, records file, manual-mode relay. |
-| `manual.js` | Command-line helper for manual mode. |
+| `server.js` | Static server, records file, True Fish mode relay. |
+| `manual.js` | Command-line helper for True Fish mode (implementation name stays `manual`). |
 | `test-engine.js` | Engine and solver tests; `--sim` runs simulations. |
 | `test-ui-chord.js` | Browser-level chord test driven through the Chrome DevTools Protocol. |
 
@@ -163,7 +170,3 @@ It opens a headless browser, sends real mouse events, and checks that a fast dou
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
----
-
-[中文说明](README.zh-CN.md)
