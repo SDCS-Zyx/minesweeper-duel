@@ -1,0 +1,24 @@
+{
+  "name": "minesweeper-duel",
+  "version": "1.0.0",
+  "description": "A real-time minesweeper race between you and a local solver.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js 18772",
+    "test": "node test-engine.js",
+    "test:sim": "node test-engine.js --sim",
+    "test:ui": "node test-ui-chord.js"
+  },
+  "keywords": [
+    "minesweeper",
+    "game",
+    "browser-game",
+    "puzzle",
+    "solver"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
+}

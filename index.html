@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>扫雷对战 · DeepBot</title>
+<style>
+  :root {
+    --bg: #070b16;
+    --text: #e8eefc;
+    --muted: #8fa0c4;
+    --line: rgba(140, 170, 255, 0.16);
+    --you: #4dd0e1;
+    --fish: #ff8fab;
+    --cell: 34px;
+    --gap: 2px;
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    padding: 16px 16px 20px;
+    display: flex;
+    justify-content: center;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1100px 720px at 10% -10%, rgba(56, 189, 248, 0.15), transparent 62%),
+      radial-gradient(1000px 760px at 96% 112%, rgba(244, 114, 182, 0.13), transparent 60%),
+      radial-gradient(800px 560px at 50% 42%, rgba(37, 55, 100, 0.5), transparent 70%),
+      var(--bg);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select { font-family: inherit; }
+
+  .app { width: min(100%, 1560px); display: flex; flex-direction: column; gap: 12px; }
+
+  /* ── 顶栏 ── */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 2px 4px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+    font-size: 24px;
+    background: linear-gradient(145deg, rgba(255, 196, 110, 0.2), rgba(255, 110, 140, 0.12));
+    border: 1px solid rgba(255, 200, 120, 0.3);
+    box-shadow: 0 8px 30px rgba(255, 150, 80, 0.12);
+  }
+  .brand .title { font-size: 21px; font-weight: 800; letter-spacing: 0.05em; line-height: 1.2; }
+  .brand .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .controls label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  select {
+    appearance: none;
+    background: #131d35 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238fa0c4' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 30px 8px 11px;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  select:hover { border-color: rgba(120, 170, 255, 0.4); }
+  select:focus { border-color: rgba(77, 208, 225, 0.6); }
+  select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.08s, opacity 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.1); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(135deg, #22d3ee, #38bdf8);
+    color: #04121f;
+    border: 0;
+    font-weight: 800;
+    box-shadow: 0 8px 26px rgba(34, 211, 238, 0.28);
+  }
+  .btn.primary:hover { background: linear-gradient(135deg, #67e8f9, #60c8ff); }
+  .btn.ghost { background: transparent; color: var(--muted); padding: 7px 12px; font-size: 13px; }
+  .btn.ghost:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+
+  .toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; white-space: nowrap; cursor: pointer; user-select: none; }
+  .toggle input { width: 15px; height: 15px; accent-color: #22d3ee; cursor: pointer; }
+  .toggle input:disabled { cursor: not-allowed; opacity: 0.5; }
+  .tag {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
+    color: #06131f;
+    background: linear-gradient(135deg, #ffd166, #ff9f43);
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-left: 2px;
+  }
+  .tag.hidden { display: none; }
+
+  /* ── 比分条 ── */
+  .scoreline {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 9px 16px;
+    border-radius: 14px;
+    background: rgba(13, 20, 38, 0.62);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  #record { color: #cfd9f5; white-space: nowrap; }
+  #record b { color: #fff; font-weight: 700; }
+  #statusText { text-align: center; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #clock { font-variant-numeric: tabular-nums; font-weight: 700; color: #fff; font-size: 17px; letter-spacing: 0.03em; white-space: nowrap; }
+
+  .bestline {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 18px;
+    padding: 6px 14px;
+    border-radius: 12px;
+    background: rgba(13, 20, 38, 0.42);
+    border: 1px solid rgba(140, 170, 255, 0.1);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .bestline .blabel { color: #cfd9f5; font-weight: 700; }
+  .bestline span { white-space: nowrap; }
+
+  /* ── 战场 ── */
+  .arena { display: flex; gap: 22px; align-items: flex-start; justify-content: center; }
+  .panel {
+    --accent: var(--you);
+    position: relative;
+    padding: 12px 14px 14px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(20, 30, 55, 0.86), rgba(10, 16, 30, 0.92));
+    border: 1px solid rgba(120, 160, 255, 0.14);
+    box-shadow: 0 22px 64px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .panel::before {
+    content: "";
+    position: absolute; inset: 0 0 auto 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.75;
+  }
+  .panel.you { --accent: var(--you); }
+  .panel.fish { --accent: var(--fish); }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 9px; }
+  .who { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 15px; font-weight: 800;
+    background: rgba(77, 208, 225, 0.12);
+    border: 1px solid rgba(77, 208, 225, 0.38);
+    color: var(--you);
+  }
+  .panel.fish .avatar { background: rgba(255, 143, 171, 0.12); border-color: rgba(255, 143, 171, 0.4); color: var(--fish); }
+  .mood { font-size: 17px; margin-left: 1px; transition: transform 0.15s; display: inline-block; }
+  .mini-stats { display: flex; gap: 12px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mini-stats b { color: #fff; font-weight: 700; }
+  .progress { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.055); overflow: hidden; margin-bottom: 11px; }
+  .progress i {
+    display: block; height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--you), #7dd3fc);
+    transition: width 0.2s ease;
+  }
+  .panel.fish .progress i { background: linear-gradient(90deg, var(--fish), #fda4af); }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 9), var(--cell, 34px));
+    grid-auto-rows: var(--cell, 34px);
+    gap: var(--gap, 2px);
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .board[data-side="fish"] { cursor: default; }
+
+  .cell {
+    width: var(--cell); height: var(--cell);
+    border-radius: 24%;
+    display: grid; place-items: center;
+    font-size: calc(var(--cell) * 0.52);
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(145deg, #2a3a63, #1b2746);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 2px 3px rgba(0, 0, 0, 0.25);
+    transition: background 0.12s, box-shadow 0.12s;
+  }
+  .board[data-side="you"]:not(.locked) .cell:not(.open):not(.flag) { cursor: pointer; }
+  .board[data-side="you"] .cell:not(.open):not(.flag):hover { background: linear-gradient(145deg, #354b81, #23325c); }
+  .cell.open {
+    background: rgba(8, 13, 27, 0.92);
+    border-color: rgba(255, 255, 255, 0.025);
+    box-shadow: none;
+    cursor: default;
+    color: #dbe6ff;
+  }
+  .cell.n1 { color: #5cc8ff; }
+  .cell.n2 { color: #5ee7a8; }
+  .cell.n3 { color: #ff8a8a; }
+  .cell.n4 { color: #b794ff; }
+  .cell.n5 { color: #ffb45e; }
+  .cell.n6 { color: #4dd0e1; }
+  .cell.n7 { color: #ff9fd8; }
+  .cell.n8 { color: #d7e0f5; }
+  .cell.flag { color: #ffd166; text-shadow: 0 0 10px rgba(255, 209, 102, 0.35); }
+  .cell.mine { background: linear-gradient(145deg, #4a2333, #2b1622); }
+  .cell.mine.shown { opacity: 0.9; }
+  .cell.exploded { background: radial-gradient(circle at 50% 45%, #ff5d7a, #7a1028); box-shadow: 0 0 22px rgba(255, 93, 122, 0.55); }
+  .cell.wrong { color: #ff6b81; text-shadow: 0 0 10px rgba(255, 107, 129, 0.4); }
+  .cell.pop { animation: pop 0.26s ease; }
+  @keyframes pop {
+    0% { transform: scale(0.74); }
+    70% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+  .cell.fish-tap { animation: fishTap 0.36s ease; }
+  @keyframes fishTap {
+    0% { box-shadow: 0 0 0 0 rgba(255, 143, 171, 0.75); }
+    100% { box-shadow: 0 0 0 10px rgba(255, 143, 171, 0); }
+  }
+  .cell.shake { animation: shake 0.32s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-3px); }
+    45% { transform: translateX(3px); }
+    70% { transform: translateX(-2px); }
+  }
+
+  .vs {
+    align-self: center;
+    font-size: 18px; font-weight: 900; letter-spacing: 0.08em;
+    color: rgba(190, 205, 240, 0.5);
+    text-shadow: 0 0 24px rgba(120, 160, 255, 0.3);
+    padding: 0 2px;
+  }
+
+  /* ── 底栏 ── */
+  .ticker { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 8px; color: var(--muted); font-size: 12.5px; }
+  #tickerText { transition: color 0.2s; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tickerText.hot { color: #ffd166; }
+  .ticker-right { display: flex; gap: 4px; align-items: center; }
+
+  /* ── 弹层 ── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 80;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(4, 7, 16, 0.66);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: none;
+  }
+  .overlay.hidden { display: none; }
+  .overlay-card {
+    width: min(94vw, 470px);
+    text-align: center;
+    padding: 30px 28px 26px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(24, 35, 64, 0.97), rgba(11, 17, 33, 0.99));
+    border: 1px solid rgba(130, 170, 255, 0.22);
+    box-shadow: 0 32px 100px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    animation: cardIn 0.22s ease;
+    pointer-events: auto;
+  }
+  @keyframes cardIn {
+    0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+    100% { opacity: 1; transform: none; }
+  }
+  .overlay-badge { font-size: 44px; line-height: 1; margin-bottom: 8px; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45)); }
+  .overlay h2 { margin: 0 0 10px; font-size: 26px; letter-spacing: 0.03em; }
+  .overlay p { margin: 0 0 20px; color: var(--muted); line-height: 1.75; font-size: 14px; }
+  .overlay .times { display: flex; justify-content: center; gap: 16px; margin: 4px 0 14px; }
+  .overlay .times span {
+    padding: 7px 14px; border-radius: 12px; font-size: 14px; color: var(--muted);
+    background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .overlay .times b { color: #fff; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .overlay .times .t-you b { color: var(--you); }
+  .overlay .times .t-fish b { color: var(--fish); }
+  .overlay .comment { margin: 0 0 20px; color: #c7d3ef; font-size: 14px; }
+  .overlay .new-best { margin: -4px 0 12px; color: #ffd166; font-size: 13.5px; font-weight: 700; }
+  .overlay-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .overlay.countdown .overlay-badge { font-size: 30px; margin-bottom: 2px; }
+  .overlay.countdown h2 {
+    font-size: 108px; font-weight: 900; line-height: 1;
+    margin: 0 0 10px;
+    background: linear-gradient(180deg, #ffffff, #7dd3fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 8px 30px rgba(56, 189, 248, 0.35));
+  }
+  .overlay.rules { text-align: left; }
+  .overlay.rules .overlay-card { max-height: 86vh; overflow-y: auto; }
+  .overlay.rules h2 { text-align: center; }
+  .overlay.rules .overlay-badge { text-align: center; }
+  .overlay.rules p { text-align: center; }
+  .overlay.rules .overlay-sub { text-align: left; }
+  .overlay.rules ul { margin: 0 0 18px; padding-left: 20px; color: var(--muted); line-height: 1.9; font-size: 13.5px; }
+  .overlay.rules li b { color: #dbe6ff; }
+  .overlay.rules .overlay-btns { text-align: center; }
+
+  .go-flash {
+    position: fixed; inset: 0; z-index: 60;
+    display: grid; place-items: center;
+    pointer-events: none;
+    font-size: clamp(64px, 12vw, 130px);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 46px rgba(56, 189, 248, 0.9), 0 0 120px rgba(56, 189, 248, 0.5);
+    opacity: 0;
+  }
+  .go-flash.show { animation: goFlash 0.8s ease forwards; }
+  @keyframes goFlash {
+    0% { opacity: 0; transform: scale(0.55); }
+    25% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.18); }
+  }
+  .go-flash.hidden { display: none; }
+
+  @media (max-width: 1100px) {
+    .arena { flex-direction: column; align-items: center; }
+    .vs { transform: rotate(90deg); font-size: 14px; }
+    #statusText { display: none; }
+  }
+  @media (max-width: 560px) {
+    body { padding: 10px 8px 14px; }
+    .brand .sub { display: none; }
+    .controls { gap: 6px; }
+    .controls label { font-size: 12px; }
+    .btn { padding: 8px 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">💣</div>
+      <div>
+        <div class="title">扫雷对战</div>
+        <div class="sub">两张同难度雷图 · 谁先扫完谁赢</div>
+      </div>
+    </div>
+    <div class="controls">
+      <label>难度
+        <select id="levelSelect">
+          <option value="beginner" selected>初级 9×9 · 10 雷</option>
+          <option value="intermediate">中级 16×16 · 40 雷</option>
+        </select>
+      </label>
+      <label>DeepBot 速度
+        <select id="speedSelect">
+          <option value="lazy">摸鱼</option>
+          <option value="slow" selected>温柔</option>
+          <option value="normal">正常</option>
+          <option value="fast">敏捷</option>
+          <option value="lightning">闪电</option>
+        </select>
+      </label>
+      <label class="toggle" title="手动模式：DeepBot 棋盘等待本机中继的落子命令，节奏会慢，不是比手速">
+        <input type="checkbox" id="manualToggle"> 手动模式
+      </label>
+      <button id="startBtn" class="btn primary">开始对战</button>
+    </div>
+  </header>
+
+  <div class="scoreline">
+    <span id="record">战绩　你 0 : 0 DeepBot</span>
+    <span id="statusText">准备好了就点「开始对战」</span>
+    <span id="clock">00:00.0</span>
+  </div>
+
+  <div class="bestline" id="bestLine"></div>
+
+  <main class="arena">
+    <section class="panel you">
+      <div class="panel-head">
+        <span class="who"><span class="avatar">🙂</span>你</span>
+        <span class="mini-stats">
+          <span>🚩 <b id="youMines">10</b></span>
+          <span><b id="youPct">0%</b></span>
+        </span>
+      </div>
+      <div class="progress"><i id="youBar"></i></div>
+      <div class="board" id="youBoard" data-side="you"></div>
+    </section>
+
+    <div class="vs">VS</div>
+
+    <section class="panel fish">
+      <div class="panel-head">
+        <span class="who"><span class="avatar">🤖</span>DeepBot<span class="mood" id="fishMood">💧</span><span class="tag hidden" id="manualTag">手动</span></span>
+        <span class="mini-stats">
+          <span>🚩 <b id="fishMines">10</b></span>
+          <span><b id="fishPct">0%</b></span>
+        </span>
+      </div>
+      <div class="progress"><i id="fishBar"></i></div>
+      <div class="board" id="fishBoard" data-side="fish"></div>
+    </section>
+  </main>
+
+  <footer class="ticker">
+    <span id="tickerText">左键翻开 · 右键插旗 · 双击数字快速展开</span>
+    <span class="ticker-right">
+      <button id="muteBtn" class="btn ghost" title="声音开关">🔊</button>
+      <button id="rulesBtn" class="btn ghost" title="规则">规则</button>
+    </span>
+  </footer>
+</div>
+
+<div id="overlay" class="overlay hidden">
+  <div class="overlay-card">
+    <div class="overlay-badge" id="overlayBadge">💣</div>
+    <h2 id="overlayTitle">扫雷对战</h2>
+    <div class="overlay-sub" id="overlaySub"></div>
+    <div class="overlay-btns" id="overlayBtns"></div>
+  </div>
+</div>
+
+<div id="goFlash" class="go-flash hidden">开始！</div>
+
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+
