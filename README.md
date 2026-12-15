@@ -125,7 +125,7 @@ The UI calls the mode 真鱼模式; the helper file and relay paths keep the neu
 
 ### Relay API
 
-The page talks to the server over these endpoints. All of them live on `127.0.0.1` and have no authentication, so do not expose the server to a network.
+The page talks to the server over these endpoints. All of them live on `127.0.0.1` and have no authentication, so do not expose the server to a network. The server accepts only loopback Host headers and same-origin requests, requires `Content-Type: application/json` for writes, and serves only the known web assets (`index.html`, `engine.js`, `ai.js`, `app.js`, `manual.js`).
 
 | Method | Path | Purpose |
 | --- | --- | --- |

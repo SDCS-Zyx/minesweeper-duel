@@ -1,6 +1,6 @@
 {
   "name": "minesweeper-duel",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A real-time minesweeper race between you and a local solver.",
   "main": "server.js",
   "type": "commonjs",

@@ -110,7 +110,7 @@ node manual.js play "reveal:40,reveal:41,flag:22"
 
 ### 中继接口
 
-页面和服务之间使用下面这些接口。它们只监听 `127.0.0.1`，没有鉴权，不要把服务暴露到网络。
+页面和服务之间使用下面这些接口。它们只监听 `127.0.0.1`，没有鉴权，不要把服务暴露到网络。服务只接受 loopback 的 Host 和同源请求，写接口要求 `Content-Type: application/json`，静态文件只放行 `index.html`、`engine.js`、`ai.js`、`app.js`、`manual.js`。
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |

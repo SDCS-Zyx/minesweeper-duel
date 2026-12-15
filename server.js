@@ -24,21 +24,69 @@ const MIME = {
   '.svg': 'image/svg+xml',
 };
 
+// Only these files are served; everything else in the repository (including
+// .git, records.json and test files) stays private.
+const STATIC_FILES = new Set(['/index.html', '/engine.js', '/ai.js', '/app.js', '/manual.js']);
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const MAX_BODY_BYTES = 1024 * 1024;
+
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
 
-function readBody(req) {
+function isTrustedRequest(req) {
+  const hostHeader = req.headers.host;
+  if (typeof hostHeader !== 'string' || hostHeader === '') return false;
+  let host;
+  try { host = new URL('http://' + hostHeader); } catch (e) { return false; }
+  if (!LOOPBACK_HOSTS.has(host.hostname.toLowerCase())) return false;
+  const hostPort = host.port || '80';
+  if (hostPort !== String(PORT)) return false;
+  if (req.headers['sec-fetch-site'] === 'cross-site') return false;
+  const origin = req.headers.origin;
+  if (typeof origin === 'string') {
+    let originUrl;
+    try { originUrl = new URL(origin); } catch (e) { return false; }
+    if (originUrl.protocol !== 'http:' && originUrl.protocol !== 'https:') return false;
+    if (originUrl.host.toLowerCase() !== host.host.toLowerCase()) return false;
+  }
+  return true;
+}
+
+function isJsonRequest(req) {
+  const type = String(req.headers['content-type'] || '').split(';', 1)[0].trim().toLowerCase();
+  return type === 'application/json';
+}
+
+function readBody(req, res) {
   return new Promise((resolve) => {
     let data = '';
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
     req.on('data', (c) => {
+      if (settled) return;
       data += c;
-      if (data.length > 1e6) req.destroy();
+      if (Buffer.byteLength(data, 'utf8') > MAX_BODY_BYTES) {
+        res.writeHead(413, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Connection': 'close',
+        });
+        res.end(JSON.stringify({ ok: false, error: 'payload-too-large' }));
+        req.destroy();
+        finish(null);
+      }
     });
     req.on('end', () => {
-      try { resolve(JSON.parse(data || '{}')); } catch (e) { resolve({}); }
+      if (settled) return;
+      try { finish(JSON.parse(data || '{}')); } catch (e) { finish({}); }
     });
+    req.on('error', () => finish(null));
   });
 }
 
@@ -77,7 +125,19 @@ function resetManualSession(session) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  if (!isTrustedRequest(req)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('forbidden');
+    return;
+  }
+  let url;
+  try {
+    url = new URL(req.url, 'http://localhost');
+  } catch (e) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('bad request');
+    return;
+  }
 
   if (url.pathname === '/api/health') {
     json(res, 200, { ok: true, name: 'minesweeper-duel', port: PORT });
@@ -90,7 +150,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/records' && req.method === 'POST') {
-    const body = await readBody(req);
+    if (!isJsonRequest(req)) { json(res, 415, { ok: false, error: 'json-only' }); return; }
+    const body = await readBody(req, res);
+    if (body === null) return;
     const records = body && body.records;
     if (!records || typeof records !== 'object' || Array.isArray(records)) {
       json(res, 400, { ok: false, error: 'bad-records' });
@@ -107,7 +169,9 @@ const server = http.createServer(async (req, res) => {
 
   // 页面 → 服务：把 DeepBot 棋盘的可见状态放上来
   if (url.pathname === '/api/manual/state' && req.method === 'POST') {
-    const body = await readBody(req);
+    if (!isJsonRequest(req)) { json(res, 415, { ok: false, error: 'json-only' }); return; }
+    const body = await readBody(req, res);
+    if (body === null) return;
     const session = String(body.session || '');
     if (!/^[a-z0-9-]{4,64}$/i.test(session)) { json(res, 400, { ok: false, error: 'bad-session' }); return; }
     resetManualSession(session);
@@ -170,7 +234,9 @@ const server = http.createServer(async (req, res) => {
 
   // 控制脚本 → 服务：提交一批命令（页面按 seq 对齐后落子）
   if (url.pathname === '/api/manual/move' && req.method === 'POST') {
-    const body = await readBody(req);
+    if (!isJsonRequest(req)) { json(res, 415, { ok: false, error: 'json-only' }); return; }
+    const body = await readBody(req, res);
+    if (body === null) return;
     const session = String(body.session || '');
     if (!manual.session || session !== manual.session) { json(res, 409, { ok: false, error: 'no-session' }); return; }
     if (manual.pending) { json(res, 409, { ok: false, error: 'busy' }); return; }
@@ -188,17 +254,29 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  let rel = decodeURIComponent(url.pathname);
-  if (rel === '/') rel = '/index.html';
-  const file = path.normalize(path.join(ROOT, rel));
-  if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
-    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('forbidden');
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('method not allowed');
     return;
   }
+  let rel;
+  try {
+    rel = decodeURIComponent(url.pathname);
+  } catch (e) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('bad request');
+    return;
+  }
+  if (rel === '/') rel = '/index.html';
+  if (!STATIC_FILES.has(rel)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('not found');
+    return;
+  }
+  const file = path.join(ROOT, rel);
   fs.readFile(file, (err, buf) => {
     if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end('not found');
       return;
     }
@@ -206,8 +284,9 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
     });
-    res.end(buf);
+    res.end(req.method === 'HEAD' ? undefined : buf);
   });
 });
 
